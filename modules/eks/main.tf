@@ -25,7 +25,7 @@ resource "aws_eks_cluster" "workloads" {
   name     = var.name
   role_arn = aws_iam_role.eks["control"].arn
   vpc_config {
-    subnet_ids              = local.private_ids
+    subnet_ids              = var.private_ids
     endpoint_private_access = true
     endpoint_public_access  = false
   }
@@ -40,12 +40,12 @@ resource "aws_eks_node_group" "workers" {
   cluster_name    = aws_eks_cluster.workloads[0].name
   node_group_name = "general"
   node_role_arn   = aws_iam_role.eks["nodes"].arn
-  subnet_ids      = local.private_ids
+  subnet_ids      = var.private_ids
   instance_types  = ["t3.medium"]
   scaling_config {
     desired_size = 2
     min_size     = 2
     max_size     = 4
   }
-  depends_on = [aws_route_table_association.workloads, aws_route_table_association.edge, aws_iam_role_policy_attachment.eks]
+  depends_on = [aws_iam_role_policy_attachment.eks]
 }

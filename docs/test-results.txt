@@ -6,7 +6,9 @@ tests/topology.tftest.hcl... in progress
   run "repeated_zone"... pass
   run "invalid_capacity"... pass
   run "mutable_image"... pass
+  run "invalid_port"... pass
+  run "mismatched_region"... pass
 tests/topology.tftest.hcl... tearing down
 tests/topology.tftest.hcl... pass
 
-Success! 5 passed, 0 failed.
+Success! 7 passed, 0 failed.

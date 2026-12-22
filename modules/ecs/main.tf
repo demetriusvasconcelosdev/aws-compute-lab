@@ -16,12 +16,12 @@ resource "aws_iam_role_policy_attachment" "execution" {
 resource "aws_security_group" "services" {
   for_each = var.services
   name     = "${var.name}-${each.key}"
-  vpc_id   = aws_vpc.main.id
+  vpc_id   = var.vpc_id
   ingress {
     protocol    = "tcp"
     from_port   = each.value.port
     to_port     = each.value.port
-    cidr_blocks = [aws_vpc.main.cidr_block]
+    cidr_blocks = [var.cidr]
   }
   egress {
     protocol    = "-1"
@@ -32,7 +32,7 @@ resource "aws_security_group" "services" {
 }
 resource "aws_service_discovery_private_dns_namespace" "internal" {
   name = "${var.name}.internal"
-  vpc  = aws_vpc.main.id
+  vpc  = var.vpc_id
 }
 resource "aws_service_discovery_service" "dns" {
   for_each = var.services
@@ -84,7 +84,7 @@ resource "aws_ecs_service" "service" {
   network_configuration {
     assign_public_ip = false
     security_groups  = [aws_security_group.services[each.key].id]
-    subnets          = local.private_ids
+    subnets          = var.private_ids
   }
   deployment_circuit_breaker {
     enable   = true
@@ -93,5 +93,5 @@ resource "aws_ecs_service" "service" {
   service_registries {
     registry_arn = aws_service_discovery_service.dns[each.key].arn
   }
-  depends_on = [aws_route_table_association.workloads, aws_route_table_association.edge, aws_iam_role_policy_attachment.execution]
+  depends_on = [aws_iam_role_policy_attachment.execution]
 }

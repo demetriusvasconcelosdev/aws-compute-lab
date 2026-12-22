@@ -25,7 +25,7 @@ Use Terraform 1.9 ou superior, Bash e acesso ao registro de provedores. O arquiv
 bash verify.sh
 ```
 
-O script confere a formatação, inicializa sem backend remoto, valida a configuração e executa cinco planos com `mock_provider`. Confira [os testes](tests/topology.tftest.hcl) e o [resultado obtido](docs/test-results.txt).
+O script confere a formatação, inicializa sem backend remoto, valida a configuração e executa sete planos com `mock_provider`. Confira [os testes](tests/topology.tftest.hcl) e o [resultado obtido](docs/test-results.txt).
 
 ## Decisões de arquitetura
 
@@ -57,3 +57,13 @@ As portas devem ser inteiras de 1024 a 65535. O módulo rejeita imagens sem vers
 Revise custos de NAT, endereços, computação, EKS, DNS e logs. O laboratório usa estado local. Defina armazenamento de estado e controle de acesso antes de trabalhar em equipe. A ordem das zonas afeta os CIDRs. Verifique as zonas disponíveis, cotas, conectividade privada e disponibilidade das imagens na região escolhida.
 
 O criador do cluster recebe acesso administrativo inicial. O acesso ao endpoint requer uma rota para a VPC. O [portal de ambientes](https://github.com/demetriusvasconcelosdev/platform-workspaces) e a [esteira GitOps](https://github.com/demetriusvasconcelosdev/delivery-gitops) podem ser instalados depois, com seus componentes e permissões próprios. Os testes simulados não verificam IAM efetivo, conectividade ou disponibilidade na AWS.
+
+## Fronteiras dos módulos
+
+As [entradas](variables.tf) são o contrato do ambiente. A validação de capacidade, imagem, região e zonas acontece antes do provisionamento. A [composição raiz](main.tf) injeta os dados da rede nos consumidores. Os módulos de computação são independentes um do outro.
+
+- [Rede](modules/network/main.tf) controla endereçamento e saída. A lista de sub-redes privadas só fica disponível após as associações das tabelas de rotas.
+- [ECS](modules/ecs/main.tf) recebe VPC, CIDR, sub-redes e mapa de serviços. Expõe a capacidade, o endereço interno e a configuração de IP público de cada serviço.
+- [EKS](modules/eks/main.tf) recebe sub-redes e a decisão de habilitar o cluster. Expõe nome, quantidade de grupos e política do endpoint.
+
+Os [blocos moved](migrations.tf) mapeiam os endereços da primeira versão para os módulos. Se já existir estado, revise um plano real antes de aplicar. Os planos simulados exercitam a topologia e as políticas de entrada, sem migração de estado real.

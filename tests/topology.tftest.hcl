@@ -2,11 +2,11 @@ mock_provider "aws" {}
 run "fargate_only" {
   command = plan
   assert {
-    condition     = length(aws_subnet.private) == 2 && length(aws_nat_gateway.egress) == 2 && length(aws_eks_cluster.workloads) == 0
+    condition     = length(module.network.zones) == 2 && module.network.nat_zones == module.network.zones && length(module.eks.endpoints) == 0
     error_message = "Esperadas duas zonas e EKS desativado."
   }
   assert {
-    condition     = !aws_ecs_service.service["web"].network_configuration[0].assign_public_ip && aws_ecs_service.service["web"].desired_count == 2 && output.internal_targets["web"] == "web.compute-lab.internal:8080"
+    condition     = !module.ecs.workloads["web"].public && module.ecs.workloads["web"].replicas == 2 && output.internal_targets["web"] == "web.compute-lab.internal:8080"
     error_message = "Revise endereço, réplicas e acesso privado."
   }
 }
@@ -20,7 +20,7 @@ run "hybrid" {
     }
   }
   assert {
-    condition     = length(aws_ecs_service.service) == 2 && length(aws_eks_node_group.workers) == 1 && !aws_eks_cluster.workloads[0].vpc_config[0].endpoint_public_access && aws_eks_cluster.workloads[0].vpc_config[0].endpoint_private_access
+    condition     = length(module.ecs.workloads) == 2 && module.eks.worker_groups == 1 && !module.eks.endpoints[0].public && module.eks.endpoints[0].private
     error_message = "EKS deve ter endpoint privado e um grupo gerenciado."
   }
 }
@@ -44,4 +44,18 @@ run "mutable_image" {
     services = { web = { image = "demo/web:latest", port = 8000, replicas = 2 } }
   }
   expect_failures = [var.services]
+}
+run "invalid_port" {
+  command = plan
+  variables {
+    services = { web = { image = "demo/web:1", port = 70000, replicas = 3 } }
+  }
+  expect_failures = [var.services]
+}
+run "mismatched_region" {
+  command = plan
+  variables {
+    zones = ["us-east-1a", "us-west-2b"]
+  }
+  expect_failures = [var.zones]
 }
